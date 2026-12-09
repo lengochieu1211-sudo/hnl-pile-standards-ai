@@ -30,7 +30,7 @@ test('v1.15 equivalent block CT41-45 includes MPa/kPa conversion',()=>{
 });
 test('v1.15 piled raft is verified method but does not invent closed-form result',()=>{
   const w=WORKFLOW_REGISTRY.find(x=>x.id==='10304-piled-raft'); assert.equal(w.status,'VERIFIED_METHOD');
-  const r=verifyPiledRaft10304('móng bè-cọc IL=0.4 E=10 MPa loose_sand=0.5 m'); assert.equal(r.ok,true); assert.equal(r.methodOnly,true); assert.equal(r.eligible,true);
+  const r=verifyPiledRaft10304('móng bè-cọc IL=0.4 E=10 MPa loose_sand=0.5 m site_consolidated=true'); assert.equal(r.ok,true); assert.equal(r.methodOnly,true); assert.equal(r.eligible,true);
 });
 test('v1.15 router advanced workflow statuses are upgraded',()=>{
   for(const id of ['10304-dynamic','10304-settlement-single','10304-settlement-group','10304-equivalent-block']) assert.equal(WORKFLOW_REGISTRY.find(x=>x.id===id)?.status,'VERIFIED');

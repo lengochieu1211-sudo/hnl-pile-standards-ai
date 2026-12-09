@@ -176,10 +176,58 @@ export function calcConstructionEffect10304(q=''){
 }
 
 export function verifyPiledRaft10304(q=''){
-  const IL=pick(q,['IL','I_L']); const E=pick(q,['E'],'(?:MPa)?'); const looseSand=pick(q,['loose_sand','cat_roi','cát rời'],'m?') ?? 0;
-  const rock=/tua da|tựa đá|rock-supported|mui coc.*da/i.test(q);
-  const missing=[]; if(IL==null) missing.push('I_L của đất loại sét đại diện'); if(E==null) missing.push('E mô đun biến dạng nền (MPa)');
-  if(missing.length) return {ok:false,methodOnly:true,missing};
-  const eligible=IL<0.5 && E>8 && looseSand<=1 && !rock;
-  return {ok:true,methodOnly:true,eligible,inputs:{IL,E,looseSand,rock},steps:[`7.4.5.2: kiểm I_L<0,5 và E>8 MPa → ${(IL<0.5&&E>8)?'đạt':'không đạt'}.`,`7.4.5.3: lớp cát rời ngay dưới móng không được dày >1 m → ${looseSand<=1?'đạt':'không đạt'}.`,`Cọc tựa đá: ${rock?'có → không xét truyền tải của bè xuống nền':'không'}.`,`7.4.5.4-7.4.5.7 yêu cầu mô hình tương tác cọc-đất-bè; tiêu chuẩn không cho công thức đóng để Excel tự sinh phản lực nền từ đầu.`],provenance:['TCVN 10304:2025 · 7.4.5.1-7.4.5.7 · trang 65-66']};
+  const norm=String(q).toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+  const IL=pick(q,['IL','I_L']);
+  // Fail closed on unsupported or ambiguous units; accept explicit MPa or kPa only.
+  const modulusMatches=[...norm.matchAll(/(?:^|[^a-z0-9_])(?:e_nen|e nen|e)\s*[=:]\s*(-?\d+(?:[.,]\d+)?)\s*([a-z]+)?/g)];
+  const modulusValues=modulusMatches.map(m=>m[2]==='mpa'?num(m[1]):m[2]==='kpa'?num(m[1])/1000:NaN);
+  const E=modulusValues.length && modulusValues.every(v=>Number.isFinite(v)&&v>0&&v===modulusValues[0])?modulusValues[0]:null;
+  let looseSand=pick(q,['loose_sand','cat_roi','cát rời','loose sand'],'m?');
+  if(looseSand==null && /khong co (?:lop )?cat roi|loose_sand\s*=\s*0/.test(norm)) looseSand=0;
+  const rockMention=/\btua (?:len )?da\b|\brock-supported\b|\bmui coc\b[^.;\n]{0,30}\b(?:da|rock)\b/.test(norm);
+  const uncertainRock=rockMention && /\b(?:khong|chua|not|no|neu|if|co the)\b[^.;\n]{0,60}\b(?:tua (?:len )?da|rock-supported|mui coc)\b/.test(norm);
+  const rock=rockMention&&!uncertainRock;
+  const denseSand=/cat chat vua|cat chat\b|medium dense sand|dense sand/.test(norm) && !/cat roi|loose sand/.test(norm);
+  const cohesive=/dat set|set pha|clay|cohesive/.test(norm) || IL!=null;
+  const consolidatedYes=/site_consolidated\s*=\s*(?:true|1|yes)\b|\bda ket thuc co ket\b|\bco ket hoan tat\b|\bnen da co ket\b/.test(norm);
+  const consolidatedNo=/site_consolidated\s*=\s*(?:false|0|no)\b|\b(?:chua|khong) ket thuc co ket\b|\bdang co ket\b|\bchua co ket\b/.test(norm);
+  const consolidationDeclared=consolidatedYes||consolidatedNo;
+  // §7.4.5.2 is a large pile group / large pile field applicability screen.
+  // Require the engineer's explicit scope declaration; do not infer an arbitrary geometric limit.
+  const largeGroupYes=/\blarge_group\s*=\s*(?:true|1|yes)\b/.test(norm);
+  const largeGroupNo=/\blarge_group\s*=\s*(?:false|0|no)\b/.test(norm);
+  const negatedSoil=/\b(?:khong(?: phai)?|not)\s+(?:la\s+|dat\s+)?(?:cat chat(?: vua)?|dense sand|medium dense sand|set|clay|cohesive)\b/.test(norm);
+  const interactions=['cọc–đất nền','đài/bè–đất nền','tương tác cọc–cọc qua đất nền','tương tác cọc–đài/bè'];
+  const designChecks=['biến dạng tổng thể và cấu kiện riêng','nội lực cọc giữa/biên và bản đài','độ lún','độ nghiêng','độ lún lệch'];
+  const invalid=[];
+  if(largeGroupYes&&largeGroupNo) invalid.push('7.4.5.2: khai báo phạm vi nhóm cọc kích thước lớn mâu thuẫn.');
+  if(negatedSoil) invalid.push('Loại nền bị phủ định; cần xác nhận loại đất chịu lực.');
+  if(uncertainRock) invalid.push('Trạng thái cọc tựa đá chưa rõ hoặc bị phủ định; cần xác nhận.');
+  if(consolidatedYes&&consolidatedNo) invalid.push('Khai báo trạng thái cố kết mâu thuẫn.');
+  if(denseSand&&cohesive) invalid.push('Loại nền khai báo mâu thuẫn hoặc hỗn hợp; cần xác định lớp nền chịu lực.');
+  if(looseSand!=null&&(!Number.isFinite(looseSand)||looseSand<0)) invalid.push('Chiều dày lớp cát rời phải không âm và hữu hạn.');
+  const thicknessMatches=[...norm.matchAll(/(?:^|[^a-z0-9_])(?:loose_sand|cat_roi|cat roi|loose sand)\s*[=:]\s*(-?\d+(?:[.,]\d+)?)\s*([a-z]+)?/g)];
+  if(thicknessMatches.some(m=>m[2]&&m[2]!=='m')||thicknessMatches.some(m=>num(m[1])!==looseSand)) invalid.push('Chiều dày cát rời phải thống nhất, đơn vị m.');
+  if(modulusMatches.length&&E==null) invalid.push('E phải hữu hạn, dương, thống nhất và có đơn vị MPa hoặc kPa.');
+  if(invalid.length) return {ok:false,status:'REVIEW',methodOnly:true,designFinal:false,productionNumeric:false,eligible:false,missing:invalid,interactions,designChecks,provenance:['TCVN 10304:2025 · 7.4.5.1-7.4.5.7 · trang 65-66']};
+  if(rock) return {ok:true,status:'VERIFIED_METHOD',methodOnly:true,designFinal:false,productionNumeric:false,eligible:false,mode:'PILE_ONLY_NO_RAFT_TRANSFER',numericalModelRequired:false,inputs:{IL,E,looseSand,rock,denseSand,cohesive,siteConsolidated:consolidationDeclared?consolidatedYes:null,largeGroup:largeGroupYes?true:largeGroupNo?false:null},interactions,designChecks,steps:['7.4.5.2: cọc tựa lên đá → tính như móng cọc, không xét truyền tải trọng của bản móng xuống nền.','Không được cộng sức chịu tải của bè vào cọc bằng công thức tự đặt.'],provenance:['TCVN 10304:2025 · 7.4.5.2 · trang 65','TCVN 10304:2025 · 7.4.5.4-7.4.5.7 · trang 65-66']};
+  const missing=[];
+  if(!denseSand && !cohesive) missing.push('Loại nền theo 7.4.5.2: cát chặt vừa/chặt hoặc đất loại sét.');
+  if(cohesive){ if(IL==null) missing.push('I_L của đất loại sét.'); if(E==null) missing.push('E mô đun biến dạng nền (MPa).'); }
+  if(looseSand==null) missing.push('Chiều dày lớp cát rời ngay dưới móng (m); nhập loose_sand=0 nếu không có.');
+  if(!largeGroupYes&&!largeGroupNo) missing.push('7.4.5.2: cần kỹ sư xác nhận nhóm/bãi cọc kích thước lớn (large_group=true/false).');
+  if(!consolidationDeclared) missing.push('7.4.5.3: chưa khai báo trạng thái cố kết; cần xác nhận site_consolidated=true/false.');
+  if(missing.length) return {ok:false,status:'REVIEW',methodOnly:true,designFinal:false,productionNumeric:false,eligible:false,missing,inputs:{IL,E,looseSand,rock,denseSand,cohesive,siteConsolidated:consolidationDeclared?consolidatedYes:null,largeGroup:largeGroupYes?true:largeGroupNo?false:null},interactions,designChecks,provenance:['TCVN 10304:2025 · 7.4.5.1-7.4.5.7 · trang 65-66']};
+  const soilEligible=denseSand || (cohesive && IL<0.5 && E>8);
+  const prohibitedLooseSand=looseSand>1;
+  const prohibitedUnconsolidated=consolidatedNo;
+  const eligible=largeGroupYes && soilEligible && !prohibitedLooseSand && !prohibitedUnconsolidated;
+  const reasons=[]; const warnings=[];
+  if(largeGroupNo) reasons.push('7.4.5.2: ngoài phạm vi nhóm/bãi cọc kích thước lớn; không xác nhận bè-cọc hỗn hợp.');
+  if(!soilEligible) reasons.push(`7.4.5.2 không thỏa: đất loại sét cần I_L<0,5 và E>8 MPa; đang I_L=${IL}, E=${E} MPa.`);
+  if(prohibitedLooseSand) reasons.push(`7.4.5.3 cấm dùng bè-cọc hỗn hợp khi lớp cát rời ngay dưới móng dày >1 m; đang ${looseSand} m.`);
+  if(prohibitedUnconsolidated) reasons.push('7.4.5.3 cấm dùng bè-cọc hỗn hợp khi khu đất xây dựng chưa kết thúc cố kết.');
+  const mode=eligible?'PILED_RAFT_NUMERICAL_MODEL_REQUIRED':'PILE_FOUNDATION_OR_ENGINEERING_REVIEW';
+  const steps=[`7.4.5.2: phạm vi nhóm/bãi cọc kích thước lớn: ${largeGroupYes?'đã khai báo':'không thỏa'}.`,denseSand?'7.4.5.2: nền cát chặt vừa/chặt → đạt điều kiện loại nền.':`7.4.5.2: đất loại sét I_L=${IL}<0,5 và E=${E}>8 MPa → ${soilEligible?'đạt':'không đạt'}.`,`7.4.5.3: lớp cát rời ngay dưới móng = ${looseSand} m → ${prohibitedLooseSand?'không đạt':'đạt'}.`,consolidationDeclared?`7.4.5.3: khu đất ${consolidatedYes?'đã kết thúc':'chưa kết thúc'} cố kết → ${prohibitedUnconsolidated?'không đạt':'đạt'}.`:'7.4.5.3: trạng thái cố kết chưa khai báo → phải xác minh trước thiết kế cuối.','7.4.5.4-7.4.5.7: phải xét 4 tương tác cọc–đất–bè, biến dạng và nội lực bằng mô hình số/không gian; không có công thức đóng để HNL tự sinh phản lực nền biến đổi từ đầu.','7.4.5.6: chiều dài và khoảng cách cọc phải được chọn theo độ lún, độ nghiêng và độ lún lệch cho phép theo TCVN 9362.'];
+  return {ok:true,status:'VERIFIED_METHOD',methodOnly:true,designFinal:false,productionNumeric:false,eligible,mode,numericalModelRequired:eligible,reasons,warnings,inputs:{IL,E,looseSand,rock,denseSand,cohesive,siteConsolidated:consolidationDeclared?consolidatedYes:null,largeGroup:largeGroupYes?true:largeGroupNo?false:null},interactions,designChecks,steps,provenance:['TCVN 10304:2025 · 7.4.5.1-7.4.5.4 · trang 65','TCVN 10304:2025 · 7.4.5.5-7.4.5.7 · trang 66','TCVN 9362 · giới hạn độ lún/độ nghiêng/độ lún lệch được 7.4.5.6 viện dẫn']};
 }

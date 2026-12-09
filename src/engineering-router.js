@@ -72,7 +72,7 @@ export function selectEngineeringWorkflow(question='') {
     if(driven) matches.push(driven);
   }
   // More specific workflow first.
-  const order=['pile-capacity-multiborehole','pile-capacity-integrated','7888-material','10304-end-bearing','10304-cpt','10304-spt','10304-static','10304-dynamic','10304-bored','10304-screw','10304-settlement-single','10304-settlement-group','10304-equivalent-block','10304-piled-raft','10304-construction-effect','5574-pile-material','10304-driven','5574-anchorage','5574-lap-splice','5574-annex-d','5574-annex-l','5574-annex-m','5574-circular','5574-corbel','5574-annex-g','5574-crack','5574-deformation','5574-prestress','5574-punch','5574-local','5574-torsion','5574-shear','5574-eccentric','5574-bending-rect','5574-material'];
+  const order=['pile-capacity-multiborehole','pile-capacity-integrated','7888-material','10304-piled-raft','10304-end-bearing','10304-cpt','10304-spt','10304-static','10304-dynamic','10304-bored','10304-screw','10304-settlement-single','10304-settlement-group','10304-equivalent-block','10304-construction-effect','5574-pile-material','10304-driven','5574-anchorage','5574-lap-splice','5574-annex-d','5574-annex-l','5574-annex-m','5574-circular','5574-corbel','5574-annex-g','5574-crack','5574-deformation','5574-prestress','5574-punch','5574-local','5574-torsion','5574-shear','5574-eccentric','5574-bending-rect','5574-material'];
   matches.sort((a,b)=>(order.indexOf(a.id)<0?999:order.indexOf(a.id))-(order.indexOf(b.id)<0?999:order.indexOf(b.id)));
   return matches[0] || null;
 }
@@ -756,6 +756,7 @@ function productionRegistryIdForResult(workflow={},result={}) {
   if(workflow.id==='10304-screw' && result?.screwMode==='CT17_19_TABLE9_10' && result?.designFinal===true) return '10304-screw';
   if(workflow.id==='10304-spt' && result?.inputMode==='EXPLICIT_SPT_SUMMARY') return '10304-spt-summary-explicit';
   if(workflow.id==='10304-spt' && result?.noInterpolationPolicy===true) return '10304-spt-raw';
+  if(workflow.id==='10304-piled-raft' && result?.methodOnly===true) return '10304-piled-raft';
   if(workflow.id==='5574-pile-material' && result?.workflow==='pile-material-5574-near-centered-rect') return '5574-pile-material-near-centered-rect';
   return null;
 }
@@ -768,6 +769,7 @@ export function canExportEngineeringResult(payload={}) {
   // carry methodOnly=true. Export is allowed only after the deterministic engine
   // itself confirms the required inputs with ok=true.
   if(!verified || result?.ok!==true) return false;
+  if(result?.methodOnly===true || result?.productionNumeric===false) return false;
   // Rock CT (7)/(8) without the required normative lower-bound q_b is deliberately
   // preliminary. It may be displayed/explained but must not leave HNL as a final
   // production workbook.

@@ -10,8 +10,8 @@ import path from 'node:path';
 // P5.4 dynamic/PDA promotion adds 6 additive CT22-24/boundary/provenance/PDA-isolation tests.
 // P5.5 settlement promotion adds 9 additive CT30-46/Table17/applicability/export tests.
 // P5.6 screw-pile promotion adds 10 additive CT17-19/Table9-10/applicability/export tests.
-// P5.8 piled-raft method gate adds 10 additive 7.4.5 applicability/no-invention/export tests.
-// Never lower any certified component and never skip tests. Final expected suite = 654/654/0.
+// P5.8 piled-raft method gate adds 18 additive 7.4.5 applicability/no-invention/export tests.
+// Never lower any certified component and never skip tests. Final expected suite = 662/662/0.
 const BASELINE_TESTS = 574;
 const P4_ADDITIVE_TESTS = 18;
 const SPT_GOLDEN_ADDITIVE_TESTS = 13;
@@ -20,7 +20,7 @@ const STATIC_P5_ADDITIVE_TESTS = 6;
 const DYNAMIC_P5_ADDITIVE_TESTS = 6;
 const SETTLEMENT_P5_ADDITIVE_TESTS = 9;
 const SCREW_P5_ADDITIVE_TESTS = 10;
-const PILED_RAFT_P5_ADDITIVE_TESTS = 10;
+const PILED_RAFT_P5_ADDITIVE_TESTS = 18;
 const EXPECTED_TESTS = BASELINE_TESTS + P4_ADDITIVE_TESTS + SPT_GOLDEN_ADDITIVE_TESTS + CPT_P5_ADDITIVE_TESTS + STATIC_P5_ADDITIVE_TESTS + DYNAMIC_P5_ADDITIVE_TESTS + SETTLEMENT_P5_ADDITIVE_TESTS + SCREW_P5_ADDITIVE_TESTS + PILED_RAFT_P5_ADDITIVE_TESTS;
 const root=process.cwd(),maxBuffer=64*1024*1024;
 const diagnosticDir=path.join(root,'artifacts','master-audit'),diagnosticFile=path.join(diagnosticDir,'pass83-test-diagnostic.txt');

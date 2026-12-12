@@ -1,0 +1,28 @@
+# P5.9.1 — Cross-workflow parity preflight (2026-12-13)
+
+Status: OPEN — static source audit, not engineering or Excel runtime certification.
+Baseline: main@8dc1cc638b0c8423b36ffc73edd7be8ab4f2a697; version v1.27.0; Search Brain v1.9.23 LOCKED. GitHub compare identical; exact-main push workflows 12/12 success. 666/666 is checkpoint baseline, not a fresh run in this session. Vercel alias hnlpile.vercel.app resolves to READY production deployment dpl_eZn1dJs7ANoqZK5M2dgF8NdCK8Pg; public build-info retrieval not independently successful in this session.
+
+## Source evidence and gap matrix
+Line references below are on the baseline, not future branches. P0/P1 classifications are proposed release priorities, not an independent TCVN conformity opinion.
+
+| ID | Priority | Source evidence | Required acceptance |
+|---|---|---|---|
+| P59-01 | P0 | engineering-router.js calcCpt10304 returns BORED_CT29 with qb, fi, qc, gammaRf, d; excel-export.js ~480–488 only uses CT25–28 qs/fs/Beta with default example inputs; dispatcher ~1168 sends both to cpt. | Separate CT29 workbook path, explicit B16 policy and technology, no synthetic values; compare engine and recalculated workbook for dry/wet, exact/interpolated/blank cells and D/h boundaries. |
+| P59-02 | P0 | tcvn10304-advanced.js ~31–58 implements CT22 vs CT23/24; excel-export.js ~518–522 only emits CT22, irrespective of sa<0.002; theta input unused. | Formula-only branch selection; preserve CT24 derived inputs/provenance, validate missing and invalid inputs; verify threshold and both branches after Excel recalculation. |
+| P59-03 | P0 | tcvn10304-advanced.js calcGroupSettlement10304 returns inputs.sSingle, pairs, sumDeltaN, optional CT39/40/46; excel-export.js ~531–533 reads input.s0??0.01, only CT38. | Map sSingle exactly; no fabricated default; editable pairs/interaction formula and derived values; validate optional branches. Include non-0.01 sSingle test. |
+| P59-04 | P0 | tcvn10304-advanced.js calcEquivalentBlock10304 returns shape,b,d,a and derives P=(circle?0.79:1)*p*a^2 and k; excel-export.js ~534–536 always uses p*a^2 and input.k??0.333. | Derive P and k from exact same declared geometry in workbook; test circle/square, different b/a, no missing-input fallback. |
+| P59-05 | P1 | engineering-router.js calcStatic10304 returns CURVE_CT21, curve, zeta, suMt, targetSettlementMm; excel-export.js ~477–478 emits only CT20 using scalar Ru. | Preserve direct CT20 branch; CT21 measured curve, live target and interpolation, no extrapolation; editable inputs recalc to engine. |
+| P59-06 | P1 | engineering-router.js calcScrew10304 derives alpha and gamma from B9/10; excel-export.js ~474–476 receives scalars only, no live B9/B10 lookup or applicability gates. | Preserve current numeric match on valid payload; ensure edits recalc lookup and block non-applicable cases; no promotion of manual result. |
+| P59-07 | P1 | excel-export.js ~1138 dispatcher does not independently call canExportEngineeringResult; main.js ~1962 checks stored canExport flag; method-only checklist branch ~537 has default inputs but no numeric result. | Guard at public unified production boundary; distinguish method-only checklist from numeric output; test forged/stale flag, incomplete/preliminary and valid direct calculator payload. Audit all callers before change. |
+| P59-08 | P1 | excel-export.js ~525 and ~488 includes LET/XLOOKUP/IFS while README targets older Excel compatibility; emitted filenames and toast retain v1.25.7 (~540, main.js ~1858/1970). | Separate compatibility and version-label audit from numerical changes; golden baseline identity stays v1.25.7; product v1.27.0; test supported Excel runtimes and avoid unjustified claims. |
+| P59-09 | P1 | production-status-registry.js lacks static, dynamic and settlement entries, while router ~750–780 treats no registry mapping as permitted if other checks pass. | Inventory all VERIFIED/VERIFIED_BRANCH paths and define intentional explicit policies; avoid a blanket rule that disables certified legacy workflows. Verify fail-closed behavior and no loss of existing capabilities. |
+
+## Execution sequence
+1. Reproduce P59-01 through P59-04 on baseline using actual workbook generation and independent spreadsheet recalculation; check source PDF clause/page and assumptions, not just engine/Excel agreement. Keep unknowns OPEN.
+2. Patch only affected branch/workflow; preserve Search/PDF/AI hashes and normative tables unless separately proven. No sample/default substitution for required data. For missing parity, block the affected numeric export until verified, preserving method-only and reference behavior.
+3. Add additive focused tests including direct export invocation, altered inputs, missing data, branch boundaries, no stale cache; do not lower 666-test baseline. Update applicable manifest/hash/count gates atomically after code change. Run exact-head CI and Web/Excel runtime parity; no test-count-only certification.
+4. Continue static load, screw, registry, compatibility and version metadata. Browser E2E (Chat -> Tinh -> Excel, editable inputs, missing data, source provenance, method-only lock), Windows installer + actual Microsoft Excel runtime when available; report LibreOffice separately.
+5. Backup full source and checksums, audit evidence, checkpoint and actual Windows artifacts into existing Drive folders. Keep P6 provider expansion deferred until P5.9 parity gates close.
+
+No production code, manifests, workflow or deployment altered by this preflight. No new regression count asserted. No independent standard text reviewed in this session; all issues are code-level parity findings.
